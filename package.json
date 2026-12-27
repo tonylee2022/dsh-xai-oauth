@@ -1,6 +1,6 @@
 {
   "name": "dsh-xai-oauth",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "xAI (Grok/X subscription) OAuth login plugin for DeepSeek Harness",
   "license": "MIT",
   "repository": {
@@ -49,15 +49,13 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.0-rc.1 <0.4.0-0"
+    "dsh": ">=0.2.0-rc.1 <0.5.0-0"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/dsh-atomic-write": "^0.1.0-rc.5 || ^0.2.0-rc.1 || ^0.3.0-rc.1",
-    "@deepseek-ai/dsh-credentials": "^0.1.0-rc.5 || ^0.2.0-rc.1 || ^0.3.0-rc.1",
-    "@deepseek-ai/dsh-home-paths": "^0.1.0-rc.5 || ^0.2.0-rc.1 || ^0.3.0-rc.1"
-  },
-  "dependencies": {
+    "@deepseek-ai/dsh-atomic-write": "^0.1.0-rc.5 || ^0.2.0-rc.1 || ^0.3.0-rc.1 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-credentials": "^0.1.0-rc.5 || ^0.2.0-rc.1 || ^0.3.0-rc.1 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-home-paths": "^0.1.0-rc.5 || ^0.2.0-rc.1 || ^0.3.0-rc.1 || ^0.4.0-rc.1",
     "@deepseek-ai/schemastery": "^3.18.1"
   }
 }

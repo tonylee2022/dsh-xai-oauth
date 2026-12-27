@@ -33,8 +33,10 @@ dsh plugin --profile web add ./dsh-xai-oauth
 
 ## 兼容性
 
-- DSH 0.2.x 与 0.3.x：清单声明 `engines.dsh: ">=0.2.0-rc.1 <0.4.0-0"`，
-  0.3.0-rc.1 及后续 0.3.x 不会被插件兼容性门禁拒绝。
+- DSH 0.2.x、0.3.x 与 0.4.x：清单声明
+  `engines.dsh: ">=0.2.0-rc.1 <0.5.0-0"`，0.4.0-rc.1 及后续 0.4.x 不会被
+  插件兼容性门禁拒绝。三个 `@deepseek-ai/dsh-*` peer 范围也已扩到
+  `^0.4.0-rc.1`。
 - `dsh web` / 普通浏览器：页面 origin 是 `http://127.0.0.1:<port>`。
 - DSH Desktop 0.2.1 起：Web UI 从特权 scheme `dsh-app://app` 加载，页面
   fetch 本机控制服务时带的是这个 origin。**0.1.5 起接受该 origin**；
@@ -74,6 +76,15 @@ dsh plugin --profile web add ./dsh-xai-oauth
 MIT
 
 ## 变更记录
+
+### 0.1.7
+
+- 适配 DSH 0.4：将 `engines.dsh` 扩到 `>=0.2.0-rc.1 <0.5.0-0`，并把
+  `dsh-atomic-write`、`dsh-credentials`、`dsh-home-paths` 的 peer 范围扩到
+  `^0.4.0-rc.1`。已在 DSH 0.4.0-rc.1 的隔离 Web 实例中验证插件加载、
+  xAI 设置页、本机桥接服务及设备码登录发起。
+- 将 `@deepseek-ai/schemastery` 改为 peerDependencies，使用宿主随附的版本，
+  避免插件重复安装依赖。
 
 ### 0.1.6
 
