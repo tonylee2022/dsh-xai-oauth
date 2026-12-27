@@ -126,6 +126,10 @@ window.__ModuleLoader__.load({
       const [error, setError] = useState('')
       const [busy, setBusy] = useState(false)
       const [pending, setPending] = useState(false)
+      const [selection, select] = useState(null)
+      const [notice, notify] = useState('')
+      const [spending, setSpending] = useState(false)
+      const [needsCheck, setNeedsCheck] = useState(false)
 
       const load = useCallback(async (refresh) => {
         try {
@@ -135,7 +139,10 @@ window.__ModuleLoader__.load({
           setStatus(value)
           setError('')
           setPending(Boolean(value.loginPending))
+          return Array.isArray(value.resets)
         } catch (loadError) {
+          setStatus(previous => previous && ({ ...previous, resets: null }))
+          select(null)
           setError('无法连接本机 xAI 插件服务。请重启 DSH Web profile 后再试。' + (messageOf(loadError) ? ' (' + messageOf(loadError) + ')' : ''))
         }
       }, [])
@@ -147,6 +154,8 @@ window.__ModuleLoader__.load({
       }, [load, pending])
 
       const login = async () => {
+        select(null)
+        notify('')
         setBusy(true)
         try {
           const response = await fetch(BASE + '/start', { cache: 'no-store' })
@@ -167,6 +176,8 @@ window.__ModuleLoader__.load({
       }
 
       const logout = async () => {
+        select(null)
+        notify('')
         if (!status || !status.csrf) return
         setBusy(true)
         try {
@@ -182,8 +193,33 @@ window.__ModuleLoader__.load({
       }
 
       const refreshUsage = async () => {
+        select(null)
         setBusy(true)
-        await load(true)
+        if (await load(true)) {
+          setNeedsCheck(false)
+          notify('')
+        }
+        setBusy(false)
+      }
+
+      const redeem = async (handle) => {
+        if (busy || needsCheck || handle !== selection || !status.csrf) return
+        select(null)
+        setBusy(true)
+        setSpending(true)
+        notify('正在兑换，请勿重复操作…')
+        let result
+        try {
+          const response = await fetch(BASE + '/redeem', { method: 'POST', redirect: 'error',
+            headers: { 'x-dsh-csrf': status.csrf }, body: handle })
+          if (response.ok) result = (await response.json()).result
+        } catch { /* Never replay an uncertain redemption. */ }
+        notify(result === 'reset' ? '已使用 1 张重置卡。' : result === 'stale'
+          ? '卡片或登录状态已变化，未提交兑换。请重新选择。'
+          : '兑换结果未确认，请先到 Grok 用量页核对，再手动刷新用量。')
+        const refreshed = await load(true)
+        setNeedsCheck(!refreshed || (result !== 'reset' && result !== 'stale'))
+        setSpending(false)
         setBusy(false)
       }
 
@@ -284,6 +320,25 @@ window.__ModuleLoader__.load({
                         ? h('p', { className: 'xaiNotice' }, 'xAI 当前未披露本周期用量。计划档位与账单周期仍会显示；实际限额以 xAI 账户页为准。')
                         : null,
                       status.usageError ? h('p', { className: 'xaiError', role: 'status' }, '用量读取失败：' + status.usageError) : null,
+                      h('div', { className: 'xaiUsage' },
+                        h('div', { className: 'xaiUsageHead' },
+                          h('span', { className: 'xaiUsageName' }, '额度重置卡'),
+                          h('span', { className: 'xaiUsageValue' }, spending ? '兑换中…' : Array.isArray(status.resets) ? '可用 ' + status.resets.length + ' 张' : '暂时无法查询')),
+                        Array.isArray(status.resets) && status.resets.map((card, i) => h('div', { key: card.handle },
+                          h('div', { className: 'xaiUsageHead' },
+                            h('span', { className: 'xaiReset' }, '重置卡 ' + (i + 1) + ' · ' + (card.expiresAt ? new Date(card.expiresAt).toLocaleString() + ' 到期' : '未提供到期时间')),
+                            status.canRedeem && selection !== card.handle ? h('button', { type: 'button', className: 'xaiButton', disabled: busy || waiting || needsCheck, 'aria-label': '使用重置卡 ' + (i + 1),
+                              onClick: () => { notify(''); select(card.handle) } }, '使用') : null),
+                          selection === card.handle && status.canRedeem ? h('div', null,
+                            h('p', { className: 'xaiNotice' }, '立即消耗这张卡重置本周额度？剩余额度不会叠加，兑换后无法撤销。'),
+                            h('div', { className: 'xaiActions' },
+                              h('button', { type: 'button', className: 'xaiButton', onClick: () => select(null) }, '取消'),
+                              h('button', { type: 'button', className: 'xaiButton danger', disabled: busy || waiting, onClick: () => { void redeem(card.handle) } }, '确认使用 1 张'))) : null)),
+                        !status.canRedeem && status.resets?.length > 0 ? h('p', { className: 'xaiNotice' }, '请前往 Grok 用量页兑换。') : null,
+                        notice ? h('p', { className: 'xaiNotice', role: 'status' }, notice) : null,
+                        needsCheck ? h('p', { className: 'xaiNotice' }, '兑换已暂停。请核对后点击「刷新用量」。') : null,
+                        (!status.canRedeem || !status.resets || notice || needsCheck) ? h('button', { type: 'button', className: 'xaiButton',
+                          onClick: () => openVerification('https://grok.com/dashboard/usage') }, '打开 Grok 用量页') : null),
                     )
                   : h('p', { className: 'xaiEmpty' }, '点击登录会向 xAI 申请设备码。插件仅在 Host 侧保存和刷新令牌，Web 页面不会读取令牌。'),
             loginError ? h('p', { className: 'xaiError', role: 'alert' }, '登录失败：' + loginError) : null,
@@ -291,7 +346,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'xaiActions' },
               h('button', { type: 'button', className: 'xaiButton primary', disabled: busy || waiting || loading, onClick: () => { void login() } },
                 loading ? '读取状态…' : connected ? '重新登录' : waiting ? '等待授权…' : '登录 xAI'),
-              connected ? h('button', { type: 'button', className: 'xaiButton', disabled: busy, onClick: () => { void refreshUsage() } }, busy ? '刷新中…' : '刷新用量') : null,
+              connected ? h('button', { type: 'button', className: 'xaiButton', disabled: busy, onClick: () => { void refreshUsage() } }, busy && !spending ? '刷新中…' : '刷新用量') : null,
               connected ? h('button', { type: 'button', className: 'xaiButton danger', disabled: busy, onClick: () => { void logout() } }, '退出登录') : null,
             ),
           ),

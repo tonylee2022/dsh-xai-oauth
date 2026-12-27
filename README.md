@@ -77,6 +77,12 @@ MIT
 
 ## 变更记录
 
+### 0.1.8
+
+- 在设置页展示 Grok 额度重置卡数量及有效期，按到期时间排序。每两分钟更新，点击「刷新用量」可立即查询。
+- DSH Desktop（`dsh-app://app`）可选卡并二次确认兑换。兑换不可撤销，网络异常不会自动重试。普通 Web 请在 [Grok 用量页](https://grok.com/dashboard/usage) 兑换。
+- 通过现有 xAI OAuth 向 grok.com 的非公开 ConsumerUiSvc 查询和兑换，不读取浏览器 Cookie。接口变更或验证失败会显示暂不可用，不等于零张。协议参考 [pi-better-grok](https://github.com/monotykamary/pi-better-grok)。
+
 ### 0.1.7
 
 - 适配 DSH 0.4：将 `engines.dsh` 扩到 `>=0.2.0-rc.1 <0.5.0-0`，并把
